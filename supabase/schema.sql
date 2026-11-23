@@ -78,3 +78,13 @@ insert into public.produtos (
   ('tech-203', '203', 'Smartwatch Relógio Inteligente Amoled Chamadas Bluetooth Monitor Saúde Presente', 'R$ 134,90', 134.9, 'R$ 199,90', '33% OFF', 'tecnologia', 'Smartwatches & Presentes', null, 'Natal', null, 'Mercado Livre', '4.9', '+4,1 mil vendidos', true, true, 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=700&q=80', 'https://mercadolivre.com.br', now() - interval '16 minutes'),
   ('tech-204', '204', 'Fita LED RGB Inteligente Wi-Fi 5m Controle por App e Música Decoração Setup e Sala', 'R$ 47,90', 47.9, 'R$ 79,90', '40% OFF', 'tecnologia', 'Casa Inteligente & LED', null, 'Ambas', null, 'Shopee', '4.8', '+5,4 mil vendidos', true, true, 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=700&q=80', 'https://shopee.com.br', now() - interval '17 minutes')
 on conflict (id) do nothing;
+
+
+-- Configurações da vitrine (ex.: filtros personalizados) — chave/valor
+create table if not exists public.configuracoes (
+  chave text primary key,
+  valor jsonb not null,
+  atualizado_em timestamptz not null default now()
+);
+alter table public.configuracoes enable row level security;
+-- Políticas: leitura pública; escrita somente com o header x-ml-server-key enviado pelo servidor (ver lib/db.ts)

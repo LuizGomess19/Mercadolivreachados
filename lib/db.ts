@@ -252,6 +252,21 @@ function normalizarFiltros(input: unknown): FiltrosCatalogo {
 }
 
 export async function listarFiltros(): Promise<FiltrosCatalogo> {
+  // 1. Supabase (fonte principal e permanente)
+  const supabase = await getSupabase();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('configuracoes')
+      .select('valor')
+      .eq('chave', 'filtros')
+      .maybeSingle();
+    if (!error && data?.valor) {
+      const parsed = normalizarFiltros(data.valor);
+      globalThis.__filtrosCache = parsed;
+      return parsed;
+    }
+  }
+
   try {
     const res = await fetch(getFirestoreUrl(FILTROS_DOC_ID), {
       method: 'GET',
@@ -285,6 +300,20 @@ export async function listarFiltros(): Promise<FiltrosCatalogo> {
 export async function salvarFiltros(novosFiltros: unknown): Promise<FiltrosCatalogo> {
   const normalizados = normalizarFiltros(novosFiltros);
   globalThis.__filtrosCache = normalizados;
+
+  // 1. Grava no Supabase (permanente). Se falhar, avisa o painel.
+  const supabase = await getSupabase();
+  if (supabase) {
+    const { error } = await supabase
+      .from('configuracoes')
+      .upsert(
+        { chave: 'filtros', valor: normalizados, atualizado_em: new Date().toISOString() },
+        { onConflict: 'chave' }
+      );
+    if (error) {
+      throw new Error(`Erro ao salvar filtros no Supabase: ${error.message}`);
+    }
+  }
 
   try {
     await fs.mkdir(path.dirname(FILTROS_PATH), { recursive: true });
@@ -475,11 +504,24 @@ export async function statusBanco(): Promise<{
   supabaseUrlMascarada: string | null;
 }> {
   const cfg = await obterConfigSupabase();
+  const ok = await pingSupabase();
   return {
-    persistente: true,
-    supabaseConectado: !!cfg?.url,
+    persistente: ok,
+    supabaseConectado: ok,
     supabaseUrlMascarada: cfg?.url || null,
   };
+}
+
+/** Faz uma consulta leve no Supabase. Usado para status e para manter o projeto ativo (evita pausa). */
+export async function pingSupabase(): Promise<boolean> {
+  const supabase = await getSupabase();
+  if (!supabase) return false;
+  try {
+    const { error } = await supabase.from(TABELA).select('id').limit(1);
+    return !error;
+  } catch {
+    return false;
+  }
 }
 
 export function bancoConfigurado(): boolean {
