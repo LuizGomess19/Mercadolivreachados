@@ -23,7 +23,7 @@ const FILTROS_INICIAIS: FiltrosCatalogoUI = {
     'Masculino',
     'Unissex',
     'Natal',
-    'Réveillon',
+    'Ano Novo',
     'Vestidos & Macacões',
     'Camisas & Conjuntos',
     'Calçados & Acessórios',
@@ -31,16 +31,20 @@ const FILTROS_INICIAIS: FiltrosCatalogoUI = {
   ],
   decoracao: [
     'Todas',
+    'Natal',
+    'Ano Novo',
     'Árvores & Guirlandas',
     'Iluminação LED',
     'Mesa Posta & Ceia',
-    'Balões & Réveillon',
+    'Balões & Festas',
     'Enfeites & Casa',
     'Cozinha & Utilidades',
     'Quarto & Sala',
   ],
   tecnologia: [
     'Todas',
+    'Natal',
+    'Ano Novo',
     'Áudio & Caixas de Som',
     'Smartphones & Acessórios',
     'Smartwatches & Presentes',
@@ -154,23 +158,46 @@ export default function VitrineAfiliadosPage() {
   const carregandoEdicaoRef = useRef<boolean>(false);
   const timerAutoSaveRef = useRef<number | null>(null);
 
-  // Listas de filtros combinadas (filtros salvos no banco + categorias existentes nos produtos)
+  // Listas de filtros combinadas (filtros salvos no banco + Natal e Ano Novo + categorias existentes nos produtos)
+  const normalizarNomeFiltro = (f: string) => (f === 'Réveillon' ? 'Ano Novo' : f);
+
   const CATEGORIAS_LOOKS = Array.from(
     new Set([
-      ...filtrosCustom.looks,
-      ...catalogo.filter((p) => p.departamento === 'looks').map((p) => p.categoria).filter(Boolean),
+      'Todos',
+      'Feminino',
+      'Masculino',
+      'Unissex',
+      'Natal',
+      'Ano Novo',
+      ...filtrosCustom.looks.map(normalizarNomeFiltro),
+      ...catalogo
+        .filter((p) => p.departamento === 'looks')
+        .map((p) => normalizarNomeFiltro(p.categoria))
+        .filter(Boolean),
     ])
   );
   const SUBCATEGORIAS_DECORACAO = Array.from(
     new Set([
-      ...filtrosCustom.decoracao,
-      ...catalogo.filter((p) => p.departamento === 'decoracao').map((p) => p.categoria).filter(Boolean),
+      'Todas',
+      'Natal',
+      'Ano Novo',
+      ...filtrosCustom.decoracao.map(normalizarNomeFiltro),
+      ...catalogo
+        .filter((p) => p.departamento === 'decoracao')
+        .map((p) => normalizarNomeFiltro(p.categoria))
+        .filter(Boolean),
     ])
   );
   const SUBCATEGORIAS_TECNOLOGIA = Array.from(
     new Set([
-      ...filtrosCustom.tecnologia,
-      ...catalogo.filter((p) => p.departamento === 'tecnologia').map((p) => p.categoria).filter(Boolean),
+      'Todas',
+      'Natal',
+      'Ano Novo',
+      ...filtrosCustom.tecnologia.map(normalizarNomeFiltro),
+      ...catalogo
+        .filter((p) => p.departamento === 'tecnologia')
+        .map((p) => normalizarNomeFiltro(p.categoria))
+        .filter(Boolean),
     ])
   );
   const AMBIENTES_DECORACAO = Array.from(
@@ -587,6 +614,13 @@ export default function VitrineAfiliadosPage() {
     const categoriaFinal =
       novaCategoria.trim() || (novoDepartamento === 'looks' ? novoGenero : 'Geral');
 
+    const ocasiaoFinal: OcasiaoFesta =
+      categoriaFinal === 'Ano Novo' || categoriaFinal === 'Réveillon'
+        ? 'Réveillon'
+        : categoriaFinal === 'Natal'
+        ? 'Natal'
+        : novaOcasiao;
+
     const linkNormalizado = /^https?:\/\//i.test(novoLink.trim())
       ? novoLink.trim()
       : `https://${novoLink.trim()}`;
@@ -608,7 +642,7 @@ export default function VitrineAfiliadosPage() {
       departamento: novoDepartamento,
       categoria: categoriaFinal,
       genero: novoDepartamento === 'looks' ? novoGenero : undefined,
-      ocasiao: novaOcasiao,
+      ocasiao: ocasiaoFinal,
       ambiente: novoDepartamento === 'decoracao' ? novoAmbiente : undefined,
       loja: novaLoja,
       avaliacao: novaAvaliacao.trim() || '4.9',
@@ -1046,6 +1080,33 @@ export default function VitrineAfiliadosPage() {
     });
   };
 
+  // Verifica se o item bate com um filtro de categoria (incluindo Natal e Ano Novo)
+  const matchFiltroCategoriaOuFesta = (item: ProdutoAfiliado, filtro: string, valorTodos: string) => {
+    if (filtro === valorTodos) return true;
+    if (item.categoria === filtro || item.genero === filtro) return true;
+    if (filtro === 'Natal') {
+      return (
+        item.categoria === 'Natal' ||
+        item.ocasiao === 'Natal' ||
+        item.ocasiao === 'Ambas' ||
+        item.titulo.toLowerCase().includes('natal')
+      );
+    }
+    if (filtro === 'Ano Novo' || filtro === 'Réveillon') {
+      const t = item.titulo.toLowerCase();
+      return (
+        item.categoria === 'Ano Novo' ||
+        item.categoria === 'Réveillon' ||
+        item.ocasiao === 'Réveillon' ||
+        item.ocasiao === 'Ambas' ||
+        t.includes('ano novo') ||
+        t.includes('réveillon') ||
+        t.includes('reveillon')
+      );
+    }
+    return false;
+  };
+
   const looksFiltrados = ordenarLista(
     catalogo.filter((item) => {
       if (item.departamento !== 'looks') return false;
@@ -1055,15 +1116,9 @@ export default function VitrineAfiliadosPage() {
         item.codigo.toLowerCase().includes(termoLimpo) ||
         item.titulo.toLowerCase().includes(termoLimpo) ||
         item.categoria.toLowerCase().includes(termoLimpo);
-      const matchCategoria =
-        categoriaLookAtiva === 'Todos' ||
-        item.ocasiao === categoriaLookAtiva ||
-        item.genero === categoriaLookAtiva ||
-        item.categoria === categoriaLookAtiva;
-      const matchOcasiao =
-        ocasiaoLook === 'Todas' || item.ocasiao === ocasiaoLook || item.ocasiao === 'Ambas';
+      const matchCategoria = matchFiltroCategoriaOuFesta(item, categoriaLookAtiva, 'Todos');
       const matchPreco = verificarFaixaPreco(item.precoNumerico, faixaPrecoLook);
-      return matchBusca && matchCategoria && matchOcasiao && matchPreco;
+      return matchBusca && matchCategoria && matchPreco;
     })
   );
 
@@ -1076,16 +1131,11 @@ export default function VitrineAfiliadosPage() {
         item.codigo.toLowerCase().includes(termoLimpo) ||
         item.titulo.toLowerCase().includes(termoLimpo) ||
         item.categoria.toLowerCase().includes(termoLimpo);
-      const matchSub =
-        subcategoriaDeco === 'Todas' || item.categoria === subcategoriaDeco;
-      const matchOcasiao =
-        ocasiaoDeco === 'Todas' ||
-        item.ocasiao === ocasiaoDeco ||
-        item.ocasiao === 'Ambas';
+      const matchSub = matchFiltroCategoriaOuFesta(item, subcategoriaDeco, 'Todas');
       const matchAmbiente =
         ambienteDeco === 'Todos Ambientes' || item.ambiente === ambienteDeco;
       const matchPreco = verificarFaixaPreco(item.precoNumerico, faixaPrecoDeco);
-      return matchBusca && matchSub && matchOcasiao && matchAmbiente && matchPreco;
+      return matchBusca && matchSub && matchAmbiente && matchPreco;
     })
   );
 
@@ -1098,12 +1148,9 @@ export default function VitrineAfiliadosPage() {
         item.codigo.toLowerCase().includes(termoLimpo) ||
         item.titulo.toLowerCase().includes(termoLimpo) ||
         item.categoria.toLowerCase().includes(termoLimpo);
-      const matchSub =
-        subcategoriaTech === 'Todas' || item.categoria === subcategoriaTech;
-      const matchOcasiao =
-        ocasiaoTech === 'Todas' || item.ocasiao === ocasiaoTech || item.ocasiao === 'Ambas';
+      const matchSub = matchFiltroCategoriaOuFesta(item, subcategoriaTech, 'Todas');
       const matchPreco = verificarFaixaPreco(item.precoNumerico, faixaPrecoTech);
-      return matchBusca && matchSub && matchOcasiao && matchPreco;
+      return matchBusca && matchSub && matchPreco;
     })
   );
 
@@ -2102,21 +2149,6 @@ export default function VitrineAfiliadosPage() {
 
                     <div>
                       <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                        Ocasião / Campanha:
-                      </label>
-                      <select
-                        value={novaOcasiao}
-                        onChange={(e) => setNovaOcasiao(e.target.value as OcasiaoFesta)}
-                        className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800"
-                      >
-                        <option value="Natal">Natal</option>
-                        <option value="Réveillon">Réveillon</option>
-                        <option value="Ambas">Natal &amp; Réveillon</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                         Loja do Link:
                       </label>
                       <select
@@ -2563,22 +2595,11 @@ export default function VitrineAfiliadosPage() {
                     Moda Fim de Ano • Masculino &amp; Feminino
                   </span>
                   <h2 id="titulo-looks" className="text-base sm:text-xl font-bold text-slate-900">
-                    Looks de Natal &amp; Réveillon
+                    Looks de Natal &amp; Ano Novo
                   </h2>
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
-                  <select
-                    aria-label="Ocasião de Moda"
-                    value={ocasiaoLook}
-                    onChange={(e) => setOcasiaoLook(e.target.value as 'Todas' | 'Natal' | 'Réveillon')}
-                    className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer"
-                  >
-                    <option value="Todas">Todas as ocasiões</option>
-                    <option value="Natal">Natal</option>
-                    <option value="Réveillon">Réveillon</option>
-                  </select>
-
                   <select
                     aria-label="Faixa de preço de Moda"
                     value={faixaPrecoLook}
@@ -2633,7 +2654,7 @@ export default function VitrineAfiliadosPage() {
         )}
 
         {/* ========================================================= */}
-        {/* SEÇÃO 2: DECORAÇÕES DE NATAL & RÉVEILLON                  */}
+        {/* SEÇÃO 2: DECORAÇÕES DE NATAL & ANO NOVO                   */}
         {/* ========================================================= */}
         {(secaoAtiva === 'tudo' || secaoAtiva === 'decoracao') && (
           <section aria-labelledby="titulo-decoracoes">
@@ -2644,7 +2665,7 @@ export default function VitrineAfiliadosPage() {
                     Casa, Ceia &amp; Iluminação
                   </span>
                   <h2 id="titulo-decoracoes" className="text-base sm:text-xl font-bold text-slate-900">
-                    Decorações de Natal &amp; Réveillon
+                    Decorações de Natal &amp; Ano Novo
                   </h2>
                 </div>
                 <span className="text-xs bg-slate-100 text-slate-700 font-semibold px-2.5 py-1 rounded-lg self-start sm:self-center">
@@ -2672,29 +2693,7 @@ export default function VitrineAfiliadosPage() {
                 })}
               </div>
 
-              <div className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                    Ocasião:
-                  </label>
-                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
-                    {(['Todas', 'Natal', 'Réveillon'] as const).map((oc) => (
-                      <button
-                        key={oc}
-                        type="button"
-                        onClick={() => setOcasiaoDeco(oc)}
-                        className={`flex-1 py-1 px-2 rounded-md text-xs transition-all duration-150 cursor-pointer ${
-                          ocasiaoDeco === oc
-                            ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                            : 'text-slate-600 hover:text-slate-900 font-medium'
-                        }`}
-                      >
-                        {oc}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
+              <div className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                     Ambiente:
@@ -2761,17 +2760,6 @@ export default function VitrineAfiliadosPage() {
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
-                  <select
-                    aria-label="Ocasião de Tecnologia"
-                    value={ocasiaoTech}
-                    onChange={(e) => setOcasiaoTech(e.target.value as 'Todas' | 'Natal' | 'Réveillon')}
-                    className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer"
-                  >
-                    <option value="Todas">Todas as ocasiões</option>
-                    <option value="Natal">Presentes de Natal</option>
-                    <option value="Réveillon">Réveillon</option>
-                  </select>
-
                   <select
                     aria-label="Faixa de preço de Tecnologia"
                     value={faixaPrecoTech}

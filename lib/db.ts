@@ -197,7 +197,7 @@ export const FILTROS_PADRAO: FiltrosCatalogo = {
     'Masculino',
     'Unissex',
     'Natal',
-    'Réveillon',
+    'Ano Novo',
     'Vestidos & Macacões',
     'Camisas & Conjuntos',
     'Calçados & Acessórios',
@@ -205,16 +205,20 @@ export const FILTROS_PADRAO: FiltrosCatalogo = {
   ],
   decoracao: [
     'Todas',
+    'Natal',
+    'Ano Novo',
     'Árvores & Guirlandas',
     'Iluminação LED',
     'Mesa Posta & Ceia',
-    'Balões & Réveillon',
+    'Balões & Festas',
     'Enfeites & Casa',
     'Cozinha & Utilidades',
     'Quarto & Sala',
   ],
   tecnologia: [
     'Todas',
+    'Natal',
+    'Ano Novo',
     'Áudio & Caixas de Som',
     'Smartphones & Acessórios',
     'Smartwatches & Presentes',
@@ -238,7 +242,10 @@ function normalizarFiltros(input: unknown): FiltrosCatalogo {
   const obj = input && typeof input === 'object' ? (input as Record<string, unknown>) : {};
   const limparLista = (arr: unknown, padrao: string[], primeiroFixo: string): string[] => {
     const base = Array.isArray(arr)
-      ? arr.map((x) => (typeof x === 'string' ? x.trim() : '')).filter(Boolean)
+      ? arr
+          .map((x) => (typeof x === 'string' ? x.trim() : ''))
+          .map((x) => (x === 'Réveillon' ? 'Ano Novo' : x))
+          .filter(Boolean)
       : padrao;
     const unicos = Array.from(new Set([primeiroFixo, ...base]));
     return unicos.length > 1 ? unicos : padrao;
