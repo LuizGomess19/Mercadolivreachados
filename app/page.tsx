@@ -1213,13 +1213,6 @@ export default function VitrineAfiliadosPage() {
               loading="lazy"
             />
 
-            {/* Tag Código (visível apenas no modo admin) */}
-            {adminAutenticado && (
-              <span className="absolute top-2 left-2 bg-slate-900/80 backdrop-blur-md text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md tracking-wide">
-                #{item.codigo}
-              </span>
-            )}
-
             {/* Botão de Favoritar (Coração Minimalista com Glassmorphism) */}
             {!isPreview && (
               <button
