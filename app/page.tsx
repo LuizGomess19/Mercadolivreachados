@@ -618,8 +618,8 @@ export default function VitrineAfiliadosPage() {
       categoriaFinal === 'Ano Novo' || categoriaFinal === 'Réveillon'
         ? 'Réveillon'
         : categoriaFinal === 'Natal'
-        ? 'Natal'
-        : novaOcasiao;
+          ? 'Natal'
+          : novaOcasiao;
 
     const linkNormalizado = /^https?:\/\//i.test(novoLink.trim())
       ? novoLink.trim()
@@ -883,13 +883,12 @@ export default function VitrineAfiliadosPage() {
     setMensagemSucesso(
       idEmEdicao
         ? `Link/Produto #${produtoSalvo.codigo} alterado e salvo no banco! Todos os visitantes já veem essa alteração.`
-        : `Novo Link #${produtoSalvo.codigo} salvo no banco em "${
-            produtoSalvo.departamento === 'looks'
-              ? `Moda (${produtoSalvo.categoria})`
-              : produtoSalvo.departamento === 'decoracao'
-              ? `Decoração (${produtoSalvo.categoria})`
-              : `Tecnologia (${produtoSalvo.categoria})`
-          }"! Visível para todos os visitantes.`
+        : `Novo Link #${produtoSalvo.codigo} salvo no banco em "${produtoSalvo.departamento === 'looks'
+          ? `Moda (${produtoSalvo.categoria})`
+          : produtoSalvo.departamento === 'decoracao'
+            ? `Decoração (${produtoSalvo.categoria})`
+            : `Tecnologia (${produtoSalvo.categoria})`
+        }"! Visível para todos os visitantes.`
     );
 
     cancelarEdicao();
@@ -1162,7 +1161,7 @@ export default function VitrineAfiliadosPage() {
   const renderCardProduto = (item: ProdutoAfiliado, isPreview = false) => {
     const isFavorito = favoritosIds.includes(item.id);
     const msgWhats = encodeURIComponent(
-      `Olha esse achadinho que encontrei na vitrine! #${item.codigo} - ${item.titulo} por ${item.preco}: ${item.link}`
+      `Olha esse achadinho que encontrei na vitrine! ${item.titulo} por ${item.preco}: ${item.link}`
     );
 
     return (
@@ -1214,10 +1213,12 @@ export default function VitrineAfiliadosPage() {
               loading="lazy"
             />
 
-            {/* Tag Código */}
-            <span className="absolute top-2 left-2 bg-slate-900/80 backdrop-blur-md text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md tracking-wide">
-              #{item.codigo}
-            </span>
+            {/* Tag Código (visível apenas no modo admin) */}
+            {adminAutenticado && (
+              <span className="absolute top-2 left-2 bg-slate-900/80 backdrop-blur-md text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md tracking-wide">
+                #{item.codigo}
+              </span>
+            )}
 
             {/* Botão de Favoritar (Coração Minimalista com Glassmorphism) */}
             {!isPreview && (
@@ -1225,11 +1226,10 @@ export default function VitrineAfiliadosPage() {
                 type="button"
                 onClick={(e) => toggleFavorito(e, item.id)}
                 aria-label="Salvar nos Favoritos"
-                className={`absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center backdrop-blur-md border transition-all duration-150 active:scale-90 cursor-pointer ${
-                  isFavorito
+                className={`absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center backdrop-blur-md border transition-all duration-150 active:scale-90 cursor-pointer ${isFavorito
                     ? 'bg-white border-rose-200 text-rose-500 shadow-xs'
                     : 'bg-white/80 hover:bg-white border-white/60 text-slate-600 hover:text-rose-500 shadow-2xs'
-                }`}
+                  }`}
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -1375,11 +1375,10 @@ export default function VitrineAfiliadosPage() {
               )}
               {statusSalvamento && (
                 <span
-                  className={`font-bold ${
-                    statusSalvamento.startsWith('❌') || statusSalvamento.startsWith('🔒')
+                  className={`font-bold ${statusSalvamento.startsWith('❌') || statusSalvamento.startsWith('🔒')
                       ? 'text-red-300'
                       : 'text-green-400'
-                  }`}
+                    }`}
                 >
                   {statusSalvamento}
                 </span>
@@ -1403,11 +1402,10 @@ export default function VitrineAfiliadosPage() {
                   cancelarEdicao();
                   setSecaoAtiva('admin');
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer ${
-                  secaoAtiva === 'admin'
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer ${secaoAtiva === 'admin'
                     ? 'bg-white text-slate-900 shadow-2xs'
                     : 'bg-white/10 hover:bg-white/20 text-white'
-                }`}
+                  }`}
               >
                 <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
@@ -1547,7 +1545,11 @@ export default function VitrineAfiliadosPage() {
                 type="text"
                 value={buscaCodigo}
                 onChange={(e) => handleBuscaChange(e.target.value)}
-                placeholder="Buscar código do look (ex: 012)"
+                placeholder={
+                  adminAutenticado
+                    ? 'Buscar produto ou código (ex: 012)'
+                    : 'Buscar produtos (ex: vestido, led, fone...)'
+                }
                 className="w-full bg-transparent text-sm sm:text-base text-gray-800 placeholder-gray-400 focus:outline-none"
               />
 
@@ -1573,11 +1575,10 @@ export default function VitrineAfiliadosPage() {
               <button
                 type="button"
                 onClick={() => setSecaoAtiva('favoritos')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer ${
-                  secaoAtiva === 'favoritos'
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer ${secaoAtiva === 'favoritos'
                     ? 'bg-slate-900 text-white shadow-xs'
                     : 'bg-white/90 hover:bg-white text-slate-800 shadow-2xs'
-                }`}
+                  }`}
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -1628,17 +1629,15 @@ export default function VitrineAfiliadosPage() {
                   key={aba.id}
                   type="button"
                   onClick={() => setSecaoAtiva(aba.id)}
-                  className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-medium flex items-center gap-1.5 transition-all duration-150 active:scale-[0.98] cursor-pointer ${
-                    ativo
+                  className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-medium flex items-center gap-1.5 transition-all duration-150 active:scale-[0.98] cursor-pointer ${ativo
                       ? 'bg-slate-900 text-white shadow-2xs'
                       : 'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  }`}
+                    }`}
                 >
                   <span>{aba.label}</span>
                   <span
-                    className={`text-[11px] px-1.5 py-0.2 rounded-md font-semibold ${
-                      ativo ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-500'
-                    }`}
+                    className={`text-[11px] px-1.5 py-0.2 rounded-md font-semibold ${ativo ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-500'
+                      }`}
                   >
                     {aba.count}
                   </span>
@@ -1651,11 +1650,10 @@ export default function VitrineAfiliadosPage() {
               <button
                 type="button"
                 onClick={() => setSecaoAtiva('admin')}
-                className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-medium flex items-center gap-1.5 border transition-all active:scale-[0.98] cursor-pointer ${
-                  secaoAtiva === 'admin'
+                className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-medium flex items-center gap-1.5 border transition-all active:scale-[0.98] cursor-pointer ${secaoAtiva === 'admin'
                     ? 'bg-[#EE4D2D] text-white border-[#EE4D2D] shadow-2xs'
                     : 'bg-orange-50/70 text-[#EE4D2D] border-orange-200/80 hover:bg-orange-100/70'
-                }`}
+                  }`}
               >
                 <span>Gerenciar links</span>
               </button>
@@ -1937,7 +1935,7 @@ export default function VitrineAfiliadosPage() {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Código na Vitrine (#) *
+                      Código Interno (# — só no modo admin) *
                     </label>
                     <input
                       type="text"
@@ -1999,11 +1997,10 @@ export default function VitrineAfiliadosPage() {
                         setNovoDepartamento('looks');
                         setNovaCategoria(CATEGORIAS_LOOKS.find((c) => c !== 'Todos') || novoGenero);
                       }}
-                      className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer ${
-                        novoDepartamento === 'looks'
+                      className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer ${novoDepartamento === 'looks'
                           ? 'bg-slate-900 text-white shadow-xs'
                           : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-                      }`}
+                        }`}
                     >
                       Moda / Looks
                     </button>
@@ -2016,11 +2013,10 @@ export default function VitrineAfiliadosPage() {
                           SUBCATEGORIAS_DECORACAO.find((c) => c !== 'Todas') || 'Árvores & Guirlandas'
                         );
                       }}
-                      className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer ${
-                        novoDepartamento === 'decoracao'
+                      className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer ${novoDepartamento === 'decoracao'
                           ? 'bg-slate-900 text-white shadow-xs'
                           : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-                      }`}
+                        }`}
                     >
                       Decoração
                     </button>
@@ -2031,14 +2027,13 @@ export default function VitrineAfiliadosPage() {
                         setNovoDepartamento('tecnologia');
                         setNovaCategoria(
                           SUBCATEGORIAS_TECNOLOGIA.find((c) => c !== 'Todas') ||
-                            'Smartphones & Acessórios'
+                          'Smartphones & Acessórios'
                         );
                       }}
-                      className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer ${
-                        novoDepartamento === 'tecnologia'
+                      className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer ${novoDepartamento === 'tecnologia'
                           ? 'bg-slate-900 text-white shadow-xs'
                           : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-                      }`}
+                        }`}
                     >
                       Tecnologia
                     </button>
@@ -2171,8 +2166,8 @@ export default function VitrineAfiliadosPage() {
                         {novoDepartamento === 'looks'
                           ? 'Moda'
                           : novoDepartamento === 'decoracao'
-                          ? 'Decoração'
-                          : 'Tecnologia'}
+                            ? 'Decoração'
+                            : 'Tecnologia'}
                         ? (Já salva e seleciona na hora)
                       </label>
                       <div className="flex items-center gap-2">
@@ -2363,19 +2358,18 @@ export default function VitrineAfiliadosPage() {
                       key={dep}
                       type="button"
                       onClick={() => setFiltroGerenciarDepto(dep)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all duration-150 cursor-pointer ${
-                        filtroGerenciarDepto === dep
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all duration-150 cursor-pointer ${filtroGerenciarDepto === dep
                           ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
                           : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900'
-                      }`}
+                        }`}
                     >
                       {dep === 'todos'
                         ? 'Todos'
                         : dep === 'looks'
-                        ? 'Moda'
-                        : dep === 'decoracao'
-                        ? 'Decoração'
-                        : 'Tecnologia'}
+                          ? 'Moda'
+                          : dep === 'decoracao'
+                            ? 'Decoração'
+                            : 'Tecnologia'}
                     </button>
                   ))}
 
@@ -2413,8 +2407,8 @@ export default function VitrineAfiliadosPage() {
                       item.departamento === 'looks'
                         ? CATEGORIAS_LOOKS.filter((c) => c !== 'Todos')
                         : item.departamento === 'decoracao'
-                        ? SUBCATEGORIAS_DECORACAO.filter((c) => c !== 'Todas')
-                        : SUBCATEGORIAS_TECNOLOGIA.filter((c) => c !== 'Todas');
+                          ? SUBCATEGORIAS_DECORACAO.filter((c) => c !== 'Todas')
+                          : SUBCATEGORIAS_TECNOLOGIA.filter((c) => c !== 'Todas');
 
                     return (
                       <div
@@ -2446,8 +2440,8 @@ export default function VitrineAfiliadosPage() {
                                     novoDep === 'looks'
                                       ? 'Feminino'
                                       : novoDep === 'decoracao'
-                                      ? 'Árvores & Guirlandas'
-                                      : 'Smartphones & Acessórios';
+                                        ? 'Árvores & Guirlandas'
+                                        : 'Smartphones & Acessórios';
                                   atualizarCampoRapido(item, {
                                     departamento: novoDep,
                                     categoria: catPadrao,
@@ -2626,11 +2620,10 @@ export default function VitrineAfiliadosPage() {
                       key={categoria}
                       type="button"
                       onClick={() => setCategoriaLookAtiva(categoria)}
-                      className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-all duration-150 active:scale-[0.98] cursor-pointer ${
-                        ativo
+                      className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-all duration-150 active:scale-[0.98] cursor-pointer ${ativo
                           ? 'bg-slate-900 text-white border-slate-900 font-semibold shadow-2xs'
                           : 'text-slate-600 border-slate-200/90 bg-slate-50/80 hover:bg-slate-100 hover:text-slate-900'
-                      }`}
+                        }`}
                     >
                       {categoria}
                     </button>
@@ -2681,11 +2674,10 @@ export default function VitrineAfiliadosPage() {
                       key={sub}
                       type="button"
                       onClick={() => setSubcategoriaDeco(sub)}
-                      className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-all duration-150 active:scale-[0.98] cursor-pointer ${
-                        ativo
+                      className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-all duration-150 active:scale-[0.98] cursor-pointer ${ativo
                           ? 'bg-slate-900 text-white border-slate-900 font-semibold shadow-2xs'
                           : 'text-slate-600 border-slate-200/90 bg-slate-50/80 hover:bg-slate-100 hover:text-slate-900'
-                      }`}
+                        }`}
                     >
                       {sub}
                     </button>
@@ -2786,11 +2778,10 @@ export default function VitrineAfiliadosPage() {
                       key={sub}
                       type="button"
                       onClick={() => setSubcategoriaTech(sub)}
-                      className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-all duration-150 active:scale-[0.98] cursor-pointer ${
-                        ativo
+                      className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-all duration-150 active:scale-[0.98] cursor-pointer ${ativo
                           ? 'bg-slate-900 text-white border-slate-900 font-semibold shadow-2xs'
                           : 'text-slate-600 border-slate-200/90 bg-slate-50/80 hover:bg-slate-100 hover:text-slate-900'
-                      }`}
+                        }`}
                     >
                       {sub}
                     </button>
