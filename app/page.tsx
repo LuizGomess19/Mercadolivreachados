@@ -1172,14 +1172,14 @@ export default function VitrineAfiliadosPage() {
       >
         {/* BARRA DE AÇÃO RÁPIDA DIRETO NO CARD (SÓ APARECE PARA VOCÊ QUANDO LOGADO) */}
         {adminAutenticado && !isPreview && (
-          <div className="bg-slate-900/95 text-white px-2.5 py-1.5 flex items-center justify-between gap-1.5 text-[11px] font-medium border-b border-slate-800">
+          <div className="bg-slate-900/95 text-white px-2 py-1 flex items-center justify-between gap-1 text-[10px] font-medium border-b border-slate-800">
             <button
               type="button"
               onClick={(e) => iniciarEdicaoProduto(e, item)}
-              className="flex-1 bg-white/10 hover:bg-white/20 active:scale-[0.98] text-white py-1 px-2.5 rounded-md flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+              className="flex-1 bg-white/10 hover:bg-white/20 active:scale-[0.98] text-white py-1 px-1.5 rounded-md flex items-center justify-center gap-1 cursor-pointer transition-all"
               title="Alterar link, preço ou foto deste produto"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
               </svg>
               <span>Editar</span>
@@ -1187,10 +1187,10 @@ export default function VitrineAfiliadosPage() {
             <button
               type="button"
               onClick={(e) => handleExcluirProduto(e, item.id, item.codigo)}
-              className="bg-rose-500/20 hover:bg-rose-600 text-rose-200 hover:text-white py-1 px-2.5 rounded-md flex items-center justify-center gap-1 cursor-pointer transition-all"
+              className="bg-rose-500/20 hover:bg-rose-600 text-rose-200 hover:text-white py-1 px-1.5 rounded-md flex items-center justify-center gap-1 cursor-pointer transition-all"
               title="Excluir este produto da vitrine"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
               </svg>
               <span>Excluir</span>
@@ -1205,8 +1205,8 @@ export default function VitrineAfiliadosPage() {
           rel="noopener noreferrer"
           className="flex flex-col flex-1"
         >
-          {/* Imagem 3:4 */}
-          <div className="relative w-full aspect-[3/4] bg-slate-100 overflow-hidden">
+          {/* Imagem 1:1 (Compacta e proporcional, padrão marketplace) */}
+          <div className="relative w-full aspect-square bg-slate-50 overflow-hidden">
             <img
               src={item.imagem}
               alt={item.titulo}
@@ -1215,7 +1215,7 @@ export default function VitrineAfiliadosPage() {
             />
 
             {/* Tag Código */}
-            <span className="absolute top-2.5 left-2.5 bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-bold px-2 py-0.5 rounded-md tracking-wide">
+            <span className="absolute top-2 left-2 bg-slate-900/80 backdrop-blur-md text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md tracking-wide">
               #{item.codigo}
             </span>
 
@@ -1225,7 +1225,7 @@ export default function VitrineAfiliadosPage() {
                 type="button"
                 onClick={(e) => toggleFavorito(e, item.id)}
                 aria-label="Salvar nos Favoritos"
-                className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md border transition-all duration-150 active:scale-90 cursor-pointer ${
+                className={`absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center backdrop-blur-md border transition-all duration-150 active:scale-90 cursor-pointer ${
                   isFavorito
                     ? 'bg-white border-rose-200 text-rose-500 shadow-xs'
                     : 'bg-white/80 hover:bg-white border-white/60 text-slate-600 hover:text-rose-500 shadow-2xs'
@@ -1233,7 +1233,7 @@ export default function VitrineAfiliadosPage() {
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  className="h-4 w-4"
+                  className="h-3.5 w-3.5"
                   fill={isFavorito ? 'currentColor' : 'none'}
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -1250,7 +1250,7 @@ export default function VitrineAfiliadosPage() {
 
             {/* Tag Em Alta */}
             {item.emAlta && (
-              <span className="absolute bottom-2 left-2 bg-[#EE4D2D]/95 backdrop-blur-xs text-white text-[10px] font-semibold px-2 py-0.5 rounded-sm tracking-tight shadow-xs flex items-center gap-1">
+              <span className="absolute bottom-1.5 left-1.5 bg-[#EE4D2D]/95 backdrop-blur-xs text-white text-[9px] font-semibold px-1.5 py-0.5 rounded-sm tracking-tight shadow-xs flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse" />
                 Em alta
               </span>
@@ -1258,64 +1258,64 @@ export default function VitrineAfiliadosPage() {
           </div>
 
           {/* Corpo do Card */}
-          <div className="flex flex-col flex-1 justify-between p-3 sm:p-3.5">
+          <div className="flex flex-col flex-1 justify-between p-2.5">
             <div>
               <div className="flex items-center justify-between gap-1 mb-1">
-                <span className="inline-block text-[10px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                <span className="inline-block text-[9px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded truncate max-w-[65%]">
                   {item.categoria}
                 </span>
-                <span className="text-[10px] font-medium text-slate-400">
+                <span className="text-[9px] font-medium text-slate-400 shrink-0">
                   {item.loja}
                 </span>
               </div>
 
-              <h3 className="text-xs sm:text-[13px] text-slate-700 font-normal line-clamp-2 leading-snug min-h-[2.25rem] sm:min-h-[2.4rem] group-hover:text-slate-900 transition-colors">
+              <h3 className="text-xs text-slate-700 font-normal line-clamp-2 leading-snug min-h-[2rem] group-hover:text-slate-900 transition-colors">
                 {item.titulo}
               </h3>
 
               {item.precoAntigo && (
-                <p className="mt-2 text-[11px] text-slate-400 line-through leading-none">
+                <p className="mt-1.5 text-[10px] text-slate-400 line-through leading-none">
                   {item.precoAntigo}
                 </p>
               )}
 
-              <div className="mt-1 flex items-baseline gap-1.5 flex-wrap">
-                <p className="text-base sm:text-lg font-bold text-slate-900 leading-none tracking-tight">
+              <div className="mt-1 flex items-baseline gap-1 flex-wrap">
+                <p className="text-sm sm:text-[15px] font-bold text-slate-900 leading-none tracking-tight">
                   {item.preco}
                 </p>
                 {item.desconto && (
-                  <span className="text-[10px] sm:text-[11px] font-semibold text-[#00A650] bg-[#00A650]/10 px-1.5 py-0.5 rounded">
+                  <span className="text-[9px] font-semibold text-[#00A650] bg-[#00A650]/10 px-1 py-0.5 rounded">
                     {item.desconto}
                   </span>
                 )}
               </div>
 
-              <div className="mt-1.5 flex items-center justify-between text-[11px]">
+              <div className="mt-1 flex items-center justify-between text-[10px]">
                 <span className="font-semibold text-[#00A650] flex items-center gap-1">
                   Frete grátis
                 </span>
-                <span className="text-[11px] text-slate-400 hidden sm:inline">
+                <span className="text-[10px] text-slate-400 hidden sm:inline">
                   ★ {item.avaliacao}
                 </span>
               </div>
 
-              <p className="mt-0.5 text-[10px] text-slate-400">{item.vendidos}</p>
+              <p className="mt-0.5 text-[9px] text-slate-400 truncate">{item.vendidos}</p>
             </div>
           </div>
         </a>
 
         {/* Botões de Ação na Base: Design Orgânico e Nativo de E-commerce */}
-        <div className="px-3 pb-3 sm:px-3.5 sm:pb-3.5 pt-0 flex items-center gap-1.5">
+        <div className="px-2.5 pb-2.5 pt-0 flex items-center gap-1.5">
           <a
             href={item.link}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-1 bg-slate-900 hover:bg-[#EE4D2D] active:scale-[0.98] text-white text-xs font-medium py-2.5 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-all duration-200 shadow-2xs"
+            className="flex-1 bg-slate-900 hover:bg-[#EE4D2D] active:scale-[0.98] text-white text-[11px] font-medium py-2 px-2 rounded-lg flex items-center justify-center gap-1 transition-all duration-200 shadow-2xs"
           >
             <span>Ver na loja</span>
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              className="h-3.5 w-3.5 shrink-0 opacity-80 group-hover:translate-x-0.5 transition-transform"
+              className="h-3 w-3 shrink-0 opacity-80 group-hover:translate-x-0.5 transition-transform"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -1335,11 +1335,11 @@ export default function VitrineAfiliadosPage() {
             rel="noopener noreferrer"
             aria-label="Compartilhar no WhatsApp"
             title="Enviar no WhatsApp"
-            className="w-9 h-9 bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-600 border border-slate-200/80 hover:border-emerald-200 rounded-lg flex items-center justify-center shrink-0 transition-all active:scale-95"
+            className="w-8 h-8 bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-600 border border-slate-200/80 hover:border-emerald-200 rounded-lg flex items-center justify-center shrink-0 transition-all active:scale-95"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              className="h-4 w-4 fill-current"
+              className="h-3.5 w-3.5 fill-current"
               viewBox="0 0 24 24"
             >
               <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.275.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.086s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.099.824z" />
@@ -2227,7 +2227,7 @@ export default function VitrineAfiliadosPage() {
                   Pré-visualização Ao Vivo
                 </span>
 
-                <div className="w-full max-w-[230px]">
+                <div className="w-full max-w-[195px]">
                   {renderCardProduto(
                     {
                       id: 'preview',
@@ -2576,7 +2576,7 @@ export default function VitrineAfiliadosPage() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4 lg:gap-5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-3.5">
                 {favoritosFiltrados.map((item) => renderCardProduto(item))}
               </div>
             )}
@@ -2646,7 +2646,7 @@ export default function VitrineAfiliadosPage() {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4 lg:gap-5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-3.5">
                 {looksFiltrados.map((item) => renderCardProduto(item))}
               </div>
             )}
@@ -2736,7 +2736,7 @@ export default function VitrineAfiliadosPage() {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4 lg:gap-5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-3.5">
                 {decoracoesFiltradas.map((item) => renderCardProduto(item))}
               </div>
             )}
@@ -2806,7 +2806,7 @@ export default function VitrineAfiliadosPage() {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4 lg:gap-5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-3.5">
                 {tecnologiaFiltrada.map((item) => renderCardProduto(item))}
               </div>
             )}
