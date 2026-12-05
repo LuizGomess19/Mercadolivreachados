@@ -100,6 +100,8 @@ export default function VitrineAfiliadosPage() {
   // Estado global de navegação, busca e filtros globais
   const [buscaCodigo, setBuscaCodigo] = useState<string>('');
   const [secaoAtiva, setSecaoAtiva] = useState<SecaoAtiva>('tudo');
+  const [categoriaVitrineAtiva, setCategoriaVitrineAtiva] = useState<string>('Todos');
+  const [abaAdmin, setAbaAdmin] = useState<'importar' | 'formulario' | 'produtos' | 'filtros'>('importar');
   const [ordenacao, setOrdenacao] = useState<Ordenacao>('relevancia');
   const [filtroLojaGlobal, setFiltroLojaGlobal] = useState<FiltroLojaGlobal>('todas');
   const [filtroPrecoGlobal, setFiltroPrecoGlobal] = useState<FiltroFaixaPreco>('todos');
@@ -855,6 +857,7 @@ export default function VitrineAfiliadosPage() {
     setNovaAvaliacao(item.avaliacao || '4.9');
     setNovoEmAlta(item.emAlta !== false);
     setNovoFreteGratis(item.freteGratis !== false);
+    setAbaAdmin('formulario');
     setSecaoAtiva('admin');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     setTimeout(() => {
@@ -1280,52 +1283,60 @@ export default function VitrineAfiliadosPage() {
     return false;
   };
 
-  const looksFiltrados = ordenarLista(
+  // Categorias reais disponíveis no catálogo (ordenadas por quantidade, sem botões vazios!)
+  const categoriasDaVitrine = (() => {
+    const contagem = new Map<string, number>();
+    for (const item of catalogo) {
+      const cat = normalizarNomeFiltro((item.categoria || 'Outros').trim()) || 'Outros';
+      contagem.set(cat, (contagem.get(cat) || 0) + 1);
+    }
+    return Array.from(contagem.entries())
+      .map(([nome, count]) => ({ nome, count }))
+      .sort((a, b) => b.count - a.count || a.nome.localeCompare(b.nome, 'pt-BR'));
+  })();
+
+  const todasCategoriasUnificadas = Array.from(
+    new Set([
+      ...categoriasDaVitrine.map((c) => c.nome),
+      ...CATEGORIAS_LOOKS.filter((c) => c !== 'Todos'),
+      ...SUBCATEGORIAS_DECORACAO.filter((c) => c !== 'Todas'),
+      ...SUBCATEGORIAS_TECNOLOGIA.filter((c) => c !== 'Todas'),
+    ])
+  );
+
+  // Lista única da Vitrine (filtrada pela categoria escolhida na barra superior + busca + filtros)
+  const produtosVitrineFiltrados = ordenarLista(
     catalogo.filter((item) => {
-      if (item.departamento !== 'looks') return false;
       if (!matchFiltrosGlobais(item)) return false;
+      const catItem = normalizarNomeFiltro((item.categoria || 'Outros').trim());
+      const matchCategoria =
+        categoriaVitrineAtiva === 'Todos' || catItem === categoriaVitrineAtiva;
       const matchBusca =
         termoLimpo === '' ||
         item.codigo.toLowerCase().includes(termoLimpo) ||
         item.titulo.toLowerCase().includes(termoLimpo) ||
-        item.categoria.toLowerCase().includes(termoLimpo);
-      const matchCategoria = matchFiltroCategoriaOuFesta(item, categoriaLookAtiva, 'Todos');
-      const matchPreco = verificarFaixaPreco(item.precoNumerico, faixaPrecoLook);
-      return matchBusca && matchCategoria && matchPreco;
+        catItem.toLowerCase().includes(termoLimpo) ||
+        item.loja.toLowerCase().includes(termoLimpo);
+      return matchCategoria && matchBusca;
     })
   );
 
-  const decoracoesFiltradas = ordenarLista(
-    catalogo.filter((item) => {
-      if (item.departamento !== 'decoracao') return false;
-      if (!matchFiltrosGlobais(item)) return false;
-      const matchBusca =
-        termoLimpo === '' ||
-        item.codigo.toLowerCase().includes(termoLimpo) ||
-        item.titulo.toLowerCase().includes(termoLimpo) ||
-        item.categoria.toLowerCase().includes(termoLimpo);
-      const matchSub = matchFiltroCategoriaOuFesta(item, subcategoriaDeco, 'Todas');
-      const matchAmbiente =
-        ambienteDeco === 'Todos Ambientes' || item.ambiente === ambienteDeco;
-      const matchPreco = verificarFaixaPreco(item.precoNumerico, faixaPrecoDeco);
-      return matchBusca && matchSub && matchAmbiente && matchPreco;
-    })
-  );
+  const temFiltroAtivo =
+    categoriaVitrineAtiva !== 'Todos' ||
+    buscaCodigo.trim() !== '' ||
+    filtroLojaGlobal !== 'todas' ||
+    filtroPrecoGlobal !== 'todos' ||
+    filtroDestaqueGlobal !== 'todos' ||
+    ordenacao !== 'relevancia';
 
-  const tecnologiaFiltrada = ordenarLista(
-    catalogo.filter((item) => {
-      if (item.departamento !== 'tecnologia') return false;
-      if (!matchFiltrosGlobais(item)) return false;
-      const matchBusca =
-        termoLimpo === '' ||
-        item.codigo.toLowerCase().includes(termoLimpo) ||
-        item.titulo.toLowerCase().includes(termoLimpo) ||
-        item.categoria.toLowerCase().includes(termoLimpo);
-      const matchSub = matchFiltroCategoriaOuFesta(item, subcategoriaTech, 'Todas');
-      const matchPreco = verificarFaixaPreco(item.precoNumerico, faixaPrecoTech);
-      return matchBusca && matchSub && matchPreco;
-    })
-  );
+  const limparTodosFiltrosVitrine = () => {
+    setCategoriaVitrineAtiva('Todos');
+    setBuscaCodigo('');
+    setFiltroLojaGlobal('todas');
+    setFiltroPrecoGlobal('todos');
+    setFiltroDestaqueGlobal('todos');
+    setOrdenacao('relevancia');
+  };
 
   const favoritosFiltrados = ordenarLista(
     catalogo.filter((item) => favoritosIds.includes(item.id) && matchFiltrosGlobais(item))
@@ -1786,114 +1797,114 @@ export default function VitrineAfiliadosPage() {
         </div>
       </header>
 
-      {/* Barra de Departamentos — Estilo Segmented / E-commerce Limpo */}
-      <div className="w-full bg-white border-b border-slate-200/80 sticky top-[93px] md:top-[64px] z-20">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
-            {(
-              [
-                {
-                  id: 'tudo',
-                  label: 'Todos',
-                  count: looksFiltrados.length + decoracoesFiltradas.length + tecnologiaFiltrada.length,
-                },
-                { id: 'looks', label: 'Moda', count: looksFiltrados.length },
-                { id: 'decoracao', label: 'Decoração', count: decoracoesFiltradas.length },
-                { id: 'tecnologia', label: 'Tecnologia', count: tecnologiaFiltrada.length },
-                { id: 'favoritos', label: 'Salvos', count: favoritosIds.length },
-              ] as const
-            ).map((aba) => {
-              const ativo = secaoAtiva === aba.id;
+      {/* Barra Superior de Categorias — Limpa e Direta (escolha a categoria para ir na hora) */}
+      <nav
+        aria-label="Categorias de produtos"
+        className="w-full bg-white border-b border-slate-200/80 sticky top-[93px] md:top-[64px] z-20 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+      >
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex items-center gap-2">
+          {/* Menu suspenso rápido para pular direto para qualquer categoria */}
+          <select
+            aria-label="Escolher categoria"
+            value={secaoAtiva === 'favoritos' ? '__favoritos__' : secaoAtiva === 'admin' ? '__admin__' : categoriaVitrineAtiva}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val === '__favoritos__') {
+                setSecaoAtiva('favoritos');
+              } else if (val === '__admin__') {
+                setSecaoAtiva('admin');
+              } else {
+                setCategoriaVitrineAtiva(val);
+                setSecaoAtiva('tudo');
+              }
+            }}
+            className="shrink-0 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-800 rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:border-slate-400 transition-colors cursor-pointer"
+          >
+            <option value="Todos">☰ Todas ({catalogo.length})</option>
+            {categoriasDaVitrine.map((cat) => (
+              <option key={cat.nome} value={cat.nome}>
+                {cat.nome} ({cat.count})
+              </option>
+            ))}
+            <option value="__favoritos__">❤️ Salvos ({favoritosIds.length})</option>
+          </select>
+
+          <div className="h-5 w-px bg-slate-200 shrink-0 hidden sm:block" />
+
+          {/* Barra horizontal de categorias reais */}
+          <div className="flex-1 flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
+            <button
+              type="button"
+              onClick={() => {
+                setCategoriaVitrineAtiva('Todos');
+                setSecaoAtiva('tudo');
+              }}
+              className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+                secaoAtiva === 'tudo' && categoriaVitrineAtiva === 'Todos'
+                  ? 'bg-slate-900 text-white font-semibold shadow-2xs'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              <span>Todos</span>
+              <span
+                className={`text-[10px] px-1.5 py-0.2 rounded-md font-semibold ${
+                  secaoAtiva === 'tudo' && categoriaVitrineAtiva === 'Todos'
+                    ? 'bg-white/15 text-white'
+                    : 'bg-slate-100 text-slate-500'
+                }`}
+              >
+                {catalogo.length}
+              </span>
+            </button>
+
+            {categoriasDaVitrine.map((cat) => {
+              const ativo = secaoAtiva === 'tudo' && categoriaVitrineAtiva === cat.nome;
               return (
                 <button
-                  key={aba.id}
+                  key={cat.nome}
                   type="button"
-                  onClick={() => setSecaoAtiva(aba.id)}
-                  className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-medium flex items-center gap-1.5 transition-all duration-150 active:scale-[0.98] cursor-pointer ${ativo
-                      ? 'bg-slate-900 text-white shadow-2xs'
-                      : 'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    }`}
+                  onClick={() => {
+                    setCategoriaVitrineAtiva(cat.nome);
+                    setSecaoAtiva('tudo');
+                  }}
+                  className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+                    ativo
+                      ? 'bg-slate-900 text-white font-semibold shadow-2xs'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
                 >
-                  <span>{aba.label}</span>
+                  <span>{cat.nome}</span>
                   <span
-                    className={`text-[11px] px-1.5 py-0.2 rounded-md font-semibold ${ativo ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-500'
-                      }`}
+                    className={`text-[10px] px-1.5 py-0.2 rounded-md font-semibold ${
+                      ativo ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-500'
+                    }`}
                   >
-                    {aba.count}
+                    {cat.count}
                   </span>
                 </button>
               );
             })}
-
-            {/* ABA DE GERENCIAR SÓ APARECE SE FOR VOCÊ (ADMIN AUTENTICADO) */}
-            {adminAutenticado && (
-              <button
-                type="button"
-                onClick={() => setSecaoAtiva('admin')}
-                className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-medium flex items-center gap-1.5 border transition-all active:scale-[0.98] cursor-pointer ${secaoAtiva === 'admin'
-                    ? 'bg-[#EE4D2D] text-white border-[#EE4D2D] shadow-2xs'
-                    : 'bg-orange-50/70 text-[#EE4D2D] border-orange-200/80 hover:bg-orange-100/70'
-                  }`}
-              >
-                <span>Gerenciar links</span>
-              </button>
-            )}
           </div>
 
-          {secaoAtiva !== 'admin' && (
-            <div className="flex items-center justify-between sm:justify-end gap-2 text-xs text-slate-500 flex-wrap">
-              <select
-                aria-label="Filtrar por loja"
-                value={filtroLojaGlobal}
-                onChange={(e) => setFiltroLojaGlobal(e.target.value as FiltroLojaGlobal)}
-                className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:border-slate-400 transition-colors cursor-pointer"
-              >
-                <option value="todas">Todas as lojas</option>
-                <option value="Mercado Livre">Mercado Livre</option>
-                <option value="Shopee">Shopee</option>
-              </select>
-
-              <select
-                aria-label="Filtrar por faixa de preço"
-                value={filtroPrecoGlobal}
-                onChange={(e) => setFiltroPrecoGlobal(e.target.value as FiltroFaixaPreco)}
-                className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:border-slate-400 transition-colors cursor-pointer"
-              >
-                <option value="todos">Qualquer preço</option>
-                <option value="ate-50">Até R$ 50</option>
-                <option value="50-a-100">De R$ 50 a R$ 100</option>
-                <option value="acima-100">Acima de R$ 100</option>
-              </select>
-
-              <select
-                aria-label="Filtrar por destaques"
-                value={filtroDestaqueGlobal}
-                onChange={(e) => setFiltroDestaqueGlobal(e.target.value as FiltroDestaqueGlobal)}
-                className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:border-slate-400 transition-colors cursor-pointer"
-              >
-                <option value="todos">Todos os itens</option>
-                <option value="em-alta">🔥 Só Em Alta</option>
-                <option value="super-desconto">🏷️ Desconto +30%</option>
-              </select>
-
-              <select
-                id="ordenar"
-                aria-label="Ordenar por"
-                value={ordenacao}
-                onChange={(e) => setOrdenacao(e.target.value as Ordenacao)}
-                className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:border-slate-400 transition-colors cursor-pointer"
-              >
-                <option value="relevancia">Mais relevantes</option>
-                <option value="menor-preco">Menor preço</option>
-                <option value="maior-preco">Maior preço</option>
-              </select>
-            </div>
+          {/* Botão Admin fixo à direita (só aparece para o proprietário logado) */}
+          {adminAutenticado && (
+            <button
+              type="button"
+              onClick={() => setSecaoAtiva('admin')}
+              className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition-all active:scale-[0.98] cursor-pointer ${
+                secaoAtiva === 'admin'
+                  ? 'bg-[#EE4D2D] text-white border-[#EE4D2D] shadow-2xs'
+                  : 'bg-orange-50 text-[#EE4D2D] border-orange-200 hover:bg-orange-100'
+              }`}
+            >
+              <span>Gerenciar</span>
+            </button>
           )}
         </div>
-      </div>
+      </nav>
 
       {/* Conteúdo Principal */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-10">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-6">
         {carregandoCatalogo && (
           <div className="text-center py-4 text-xs text-gray-500">
             Carregando catálogo atualizado...
@@ -2017,6 +2028,34 @@ export default function VitrineAfiliadosPage() {
               )}
             </div>
 
+            {/* Abas Limpas do Painel Admin */}
+            <div className="bg-white rounded-xl border border-slate-200/90 p-1.5 flex items-center gap-1.5 overflow-x-auto scrollbar-hide shadow-2xs">
+              {(
+                [
+                  { id: 'importar', label: '⚡ Importar Links' },
+                  {
+                    id: 'formulario',
+                    label: idEmEdicao ? `✏️ Editando #${novoCodigo}` : '➕ Adicionar 1 Link',
+                  },
+                  { id: 'produtos', label: `📦 Meus Produtos (${catalogo.length})` },
+                  { id: 'filtros', label: '🏷️ Categorias' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setAbaAdmin(tab.id)}
+                  className={`shrink-0 flex-1 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                    abaAdmin === tab.id
+                      ? 'bg-slate-900 text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
             {mensagemSucesso && (
               <div className="bg-emerald-50 border border-emerald-200 text-emerald-950 rounded-xl p-4 text-xs sm:text-sm font-semibold flex items-center justify-between shadow-2xs">
                 <span className="flex items-center gap-2">
@@ -2034,7 +2073,7 @@ export default function VitrineAfiliadosPage() {
             )}
 
             {/* IMPORTAÇÃO AUTOMÁTICA EM MASSA (COLE VÁRIOS LINKS E PUBLIQUE DE UMA VEZ) */}
-            {!idEmEdicao && (
+            {abaAdmin === 'importar' && (
               <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-xl shadow-xs border border-slate-700 p-4 sm:p-6 space-y-3.5">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <div>
@@ -2137,6 +2176,7 @@ export default function VitrineAfiliadosPage() {
             )}
 
             {/* Formulário Inteligente + Pré-visualização */}
+            {abaAdmin === 'formulario' && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <form
                 onSubmit={handleSalvarProduto}
@@ -2563,8 +2603,10 @@ export default function VitrineAfiliadosPage() {
                 </div>
               </div>
             </div>
+            )}
 
             {/* GERENCIADOR DE FILTROS DA VITRINE (ADICIONAR / EXCLUIR COM AUTO-SAVE) */}
+            {abaAdmin === 'filtros' && (
             <div className="bg-white rounded-xl shadow-xs border border-slate-200/90 p-4 sm:p-6 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
                 <div>
@@ -2644,8 +2686,10 @@ export default function VitrineAfiliadosPage() {
                 ))}
               </div>
             </div>
+            )}
 
             {/* Lista Completa para Editar ou Excluir Links (COM SALVAMENTO AUTOMÁTICO INLINE) */}
+            {abaAdmin === 'produtos' && (
             <div className="bg-white rounded-xl shadow-xs border border-slate-200/90 p-4 sm:p-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-slate-100">
                 <div>
@@ -2708,12 +2752,7 @@ export default function VitrineAfiliadosPage() {
                       item.departamento === filtroGerenciarDepto
                   )
                   .map((item) => {
-                    const opcoesCatItem =
-                      item.departamento === 'looks'
-                        ? CATEGORIAS_LOOKS.filter((c) => c !== 'Todos')
-                        : item.departamento === 'decoracao'
-                          ? SUBCATEGORIAS_DECORACAO.filter((c) => c !== 'Todas')
-                          : SUBCATEGORIAS_TECNOLOGIA.filter((c) => c !== 'Todas');
+                    const opcoesCatItem = todasCategoriasUnificadas;
 
                     return (
                       <div
@@ -2831,6 +2870,7 @@ export default function VitrineAfiliadosPage() {
                   })}
               </div>
             </div>
+            )}
           </section>
         )}
 
@@ -2883,227 +2923,99 @@ export default function VitrineAfiliadosPage() {
         )}
 
         {/* ========================================================= */}
-        {/* SEÇÃO 1: MODA MASCULINO & FEMININO (LOOKS)                */}
+        {/* VITRINE ÚNICA LIMPA (6 PRODUTOS POR FILEIRA)              */}
         {/* ========================================================= */}
-        {(secaoAtiva === 'tudo' || secaoAtiva === 'looks') && (
-          <section aria-labelledby="titulo-looks">
-            <div className="bg-white rounded-xl p-3.5 sm:p-5 shadow-xs border border-slate-200/80 mb-4">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
-                <div>
-                  <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#EE4D2D] bg-[#EE4D2D]/10 px-2 py-0.5 rounded-xs mb-1">
-                    Moda Fim de Ano • Masculino &amp; Feminino
-                  </span>
-                  <h2 id="titulo-looks" className="text-base sm:text-xl font-bold text-slate-900">
-                    Looks de Natal &amp; Ano Novo
-                  </h2>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  <select
-                    aria-label="Faixa de preço de Moda"
-                    value={faixaPrecoLook}
-                    onChange={(e) => setFaixaPrecoLook(e.target.value as FiltroFaixaPreco)}
-                    className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer"
-                  >
-                    <option value="todos">Qualquer preço</option>
-                    <option value="ate-50">Até R$ 50</option>
-                    <option value="50-a-100">De R$ 50 a R$ 100</option>
-                    <option value="acima-100">Acima de R$ 100</option>
-                  </select>
-
-                  <span className="text-xs bg-slate-100 text-slate-700 font-semibold px-2.5 py-1 rounded-lg">
-                    {looksFiltrados.length} looks
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-3 flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
-                {CATEGORIAS_LOOKS.map((categoria) => {
-                  const ativo = categoriaLookAtiva === categoria;
-                  return (
-                    <button
-                      key={categoria}
-                      type="button"
-                      onClick={() => setCategoriaLookAtiva(categoria)}
-                      className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-all duration-150 active:scale-[0.98] cursor-pointer ${ativo
-                          ? 'bg-slate-900 text-white border-slate-900 font-semibold shadow-2xs'
-                          : 'text-slate-600 border-slate-200/90 bg-slate-50/80 hover:bg-slate-100 hover:text-slate-900'
-                        }`}
-                    >
-                      {categoria}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {looksFiltrados.length === 0 ? (
-              <div className="bg-white rounded-xl p-8 text-center shadow-xs border border-slate-200/80">
-                <p className="text-sm font-semibold text-slate-700">
-                  Nenhum look encontrado para este filtro.
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-3.5">
-                {looksFiltrados.map((item) => renderCardProduto(item))}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* ========================================================= */}
-        {/* SEÇÃO 2: DECORAÇÕES DE NATAL & ANO NOVO                   */}
-        {/* ========================================================= */}
-        {(secaoAtiva === 'tudo' || secaoAtiva === 'decoracao') && (
-          <section aria-labelledby="titulo-decoracoes">
-            <div className="bg-white rounded-xl p-3.5 sm:p-5 shadow-xs border border-slate-200/80 mb-4">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
-                <div>
-                  <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-xs mb-1">
-                    Casa, Ceia &amp; Iluminação
-                  </span>
-                  <h2 id="titulo-decoracoes" className="text-base sm:text-xl font-bold text-slate-900">
-                    Decorações de Natal &amp; Ano Novo
-                  </h2>
-                </div>
-                <span className="text-xs bg-slate-100 text-slate-700 font-semibold px-2.5 py-1 rounded-lg self-start sm:self-center">
-                  {decoracoesFiltradas.length} itens
+        {secaoAtiva !== 'admin' && secaoAtiva !== 'favoritos' && (
+          <section aria-labelledby="titulo-vitrine" className="space-y-4">
+            {/* Barra Única Enxuta: Título da Categoria + Filtros & Ordenação (sem duplicação!) */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white rounded-xl px-4 py-3 border border-slate-200/80 shadow-2xs">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 id="titulo-vitrine" className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+                  {categoriaVitrineAtiva === 'Todos' ? 'Todos os Achados' : categoriaVitrineAtiva}
+                </h1>
+                <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+                  {produtosVitrineFiltrados.length}{' '}
+                  {produtosVitrineFiltrados.length === 1 ? 'produto' : 'produtos'}
                 </span>
+                {temFiltroAtivo && (
+                  <button
+                    type="button"
+                    onClick={limparTodosFiltrosVitrine}
+                    className="text-xs font-medium text-[#EE4D2D] hover:underline cursor-pointer"
+                  >
+                    Limpar filtros
+                  </button>
+                )}
               </div>
 
-              <div className="mt-3 flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
-                {SUBCATEGORIAS_DECORACAO.map((sub) => {
-                  const ativo = subcategoriaDeco === sub;
-                  return (
-                    <button
-                      key={sub}
-                      type="button"
-                      onClick={() => setSubcategoriaDeco(sub)}
-                      className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-all duration-150 active:scale-[0.98] cursor-pointer ${ativo
-                          ? 'bg-slate-900 text-white border-slate-900 font-semibold shadow-2xs'
-                          : 'text-slate-600 border-slate-200/90 bg-slate-50/80 hover:bg-slate-100 hover:text-slate-900'
-                        }`}
-                    >
-                      {sub}
-                    </button>
-                  );
-                })}
-              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <select
+                  aria-label="Filtrar por loja"
+                  value={filtroLojaGlobal}
+                  onChange={(e) => setFiltroLojaGlobal(e.target.value as FiltroLojaGlobal)}
+                  className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:border-slate-400 transition-colors cursor-pointer"
+                >
+                  <option value="todas">Todas as lojas</option>
+                  <option value="Mercado Livre">Mercado Livre</option>
+                  <option value="Shopee">Shopee</option>
+                </select>
 
-              <div className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                    Ambiente:
-                  </label>
-                  <select
-                    value={ambienteDeco}
-                    onChange={(e) => setAmbienteDeco(e.target.value)}
-                    className="w-full bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer"
-                  >
-                    {AMBIENTES_DECORACAO.map((amb) => (
-                      <option key={amb} value={amb}>
-                        {amb}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <select
+                  aria-label="Filtrar por faixa de preço"
+                  value={filtroPrecoGlobal}
+                  onChange={(e) => setFiltroPrecoGlobal(e.target.value as FiltroFaixaPreco)}
+                  className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:border-slate-400 transition-colors cursor-pointer"
+                >
+                  <option value="todos">Qualquer preço</option>
+                  <option value="ate-50">Até R$ 50</option>
+                  <option value="50-a-100">De R$ 50 a R$ 100</option>
+                  <option value="acima-100">Acima de R$ 100</option>
+                </select>
 
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                    Faixa de Preço:
-                  </label>
-                  <select
-                    value={faixaPrecoDeco}
-                    onChange={(e) => setFaixaPrecoDeco(e.target.value as FiltroFaixaPreco)}
-                    className="w-full bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer"
-                  >
-                    <option value="todos">Qualquer preço</option>
-                    <option value="ate-50">Até R$ 50</option>
-                    <option value="50-a-100">De R$ 50 a R$ 100</option>
-                    <option value="acima-100">Acima de R$ 100</option>
-                  </select>
-                </div>
+                <select
+                  aria-label="Filtrar por destaques"
+                  value={filtroDestaqueGlobal}
+                  onChange={(e) => setFiltroDestaqueGlobal(e.target.value as FiltroDestaqueGlobal)}
+                  className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:border-slate-400 transition-colors cursor-pointer"
+                >
+                  <option value="todos">Destaques: Todos</option>
+                  <option value="em-alta">Em Alta</option>
+                  <option value="super-desconto">Desconto +30%</option>
+                </select>
+
+                <select
+                  id="ordenar"
+                  aria-label="Ordenar por"
+                  value={ordenacao}
+                  onChange={(e) => setOrdenacao(e.target.value as Ordenacao)}
+                  className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:border-slate-400 transition-colors cursor-pointer"
+                >
+                  <option value="relevancia">Mais recentes</option>
+                  <option value="menor-preco">Menor preço</option>
+                  <option value="maior-preco">Maior preço</option>
+                </select>
               </div>
             </div>
 
-            {decoracoesFiltradas.length === 0 ? (
-              <div className="bg-white rounded-xl p-8 text-center shadow-xs border border-slate-200/80">
-                <p className="text-sm font-semibold text-slate-700">
-                  Nenhuma decoração encontrada com esses filtros.
+            {produtosVitrineFiltrados.length === 0 ? (
+              <div className="bg-white rounded-xl p-10 text-center shadow-xs border border-slate-200/80 max-w-md mx-auto">
+                <p className="text-base font-bold text-slate-800">
+                  Nenhum produto encontrado com esses filtros
                 </p>
+                <p className="text-xs text-slate-500 mt-1">
+                  Tente escolher outra categoria ou limpar os filtros aplicados.
+                </p>
+                <button
+                  type="button"
+                  onClick={limparTodosFiltrosVitrine}
+                  className="mt-4 px-5 py-2.5 bg-slate-900 hover:bg-[#EE4D2D] active:scale-[0.98] text-white text-xs font-semibold rounded-lg transition-all cursor-pointer"
+                >
+                  Ver todos os produtos
+                </button>
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-3.5">
-                {decoracoesFiltradas.map((item) => renderCardProduto(item))}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* ========================================================= */}
-        {/* SEÇÃO 3: TECNOLOGIA & PRESENTES DE FIM DE ANO             */}
-        {/* ========================================================= */}
-        {(secaoAtiva === 'tudo' || secaoAtiva === 'tecnologia') && (
-          <section aria-labelledby="titulo-tecnologia">
-            <div className="bg-white rounded-xl p-3.5 sm:p-5 shadow-xs border border-slate-200/80 mb-4">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
-                <div>
-                  <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded-xs mb-1">
-                    Eletrônicos, Áudio &amp; Presentes
-                  </span>
-                  <h2 id="titulo-tecnologia" className="text-base sm:text-xl font-bold text-slate-900">
-                    Tecnologia &amp; Eletrônicos em Oferta
-                  </h2>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  <select
-                    aria-label="Faixa de preço de Tecnologia"
-                    value={faixaPrecoTech}
-                    onChange={(e) => setFaixaPrecoTech(e.target.value as FiltroFaixaPreco)}
-                    className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer"
-                  >
-                    <option value="todos">Qualquer preço</option>
-                    <option value="ate-50">Até R$ 50</option>
-                    <option value="50-a-100">De R$ 50 a R$ 100</option>
-                    <option value="acima-100">Acima de R$ 100</option>
-                  </select>
-
-                  <span className="text-xs bg-slate-100 text-slate-700 font-semibold px-2.5 py-1 rounded-lg">
-                    {tecnologiaFiltrada.length} itens
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-3 flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
-                {SUBCATEGORIAS_TECNOLOGIA.map((sub) => {
-                  const ativo = subcategoriaTech === sub;
-                  return (
-                    <button
-                      key={sub}
-                      type="button"
-                      onClick={() => setSubcategoriaTech(sub)}
-                      className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-all duration-150 active:scale-[0.98] cursor-pointer ${ativo
-                          ? 'bg-slate-900 text-white border-slate-900 font-semibold shadow-2xs'
-                          : 'text-slate-600 border-slate-200/90 bg-slate-50/80 hover:bg-slate-100 hover:text-slate-900'
-                        }`}
-                    >
-                      {sub}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {tecnologiaFiltrada.length === 0 ? (
-              <div className="bg-white rounded-xl p-8 text-center shadow-xs border border-slate-200/80">
-                <p className="text-sm font-semibold text-slate-700">
-                  Nenhum item de tecnologia encontrado para este filtro.
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-3.5">
-                {tecnologiaFiltrada.map((item) => renderCardProduto(item))}
+                {produtosVitrineFiltrados.map((item) => renderCardProduto(item))}
               </div>
             )}
           </section>
