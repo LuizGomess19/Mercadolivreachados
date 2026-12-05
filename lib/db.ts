@@ -217,8 +217,6 @@ export const FILTROS_PADRAO: FiltrosCatalogo = {
   ],
   tecnologia: [
     'Todas',
-    'Natal',
-    'Ano Novo',
     'Áudio & Caixas de Som',
     'Smartphones & Acessórios',
     'Smartwatches & Presentes',

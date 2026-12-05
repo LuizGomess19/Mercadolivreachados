@@ -43,8 +43,6 @@ const FILTROS_INICIAIS: FiltrosCatalogoUI = {
   ],
   tecnologia: [
     'Todas',
-    'Natal',
-    'Ano Novo',
     'Áudio & Caixas de Som',
     'Smartphones & Acessórios',
     'Smartwatches & Presentes',
@@ -210,8 +208,6 @@ export default function VitrineAfiliadosPage() {
   const SUBCATEGORIAS_TECNOLOGIA = Array.from(
     new Set([
       'Todas',
-      'Natal',
-      'Ano Novo',
       ...filtrosCustom.tecnologia.map(normalizarNomeFiltro),
       ...catalogo
         .filter((p) => p.departamento === 'tecnologia')
