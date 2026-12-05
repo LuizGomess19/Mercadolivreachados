@@ -1252,43 +1252,42 @@ export default function VitrineAfiliadosPage() {
     });
   };
 
-  // Verifica se o item bate com um filtro de categoria (incluindo Natal e Ano Novo)
-  const matchFiltroCategoriaOuFesta = (item: ProdutoAfiliado, filtro: string, valorTodos: string) => {
-    if (filtro === valorTodos) return true;
-    if (item.categoria === filtro || item.genero === filtro) return true;
-    if (filtro === 'Natal') {
-      return (
-        item.categoria === 'Natal' ||
-        item.ocasiao === 'Natal' ||
-        item.ocasiao === 'Ambas' ||
-        item.titulo.toLowerCase().includes('natal')
-      );
+  // Verifica se um produto pertence à categoria selecionada (incluindo Natal e Ano Novo sem puxar itens aleatórios)
+  const itemPertenceACategoria = (item: ProdutoAfiliado, categoriaAlvo: string): boolean => {
+    if (categoriaAlvo === 'Todos') return true;
+    const catItem = normalizarNomeFiltro((item.categoria || 'Outros').trim());
+    if (catItem === categoriaAlvo) return true;
+    const t = item.titulo.toLowerCase();
+    if (categoriaAlvo === 'Natal') {
+      return t.includes('natal') || t.includes('noel');
     }
-    if (filtro === 'Ano Novo' || filtro === 'Réveillon') {
-      const t = item.titulo.toLowerCase();
-      return (
-        item.categoria === 'Ano Novo' ||
-        item.categoria === 'Réveillon' ||
-        item.ocasiao === 'Réveillon' ||
-        item.ocasiao === 'Ambas' ||
-        t.includes('ano novo') ||
-        t.includes('réveillon') ||
-        t.includes('reveillon')
-      );
+    if (categoriaAlvo === 'Ano Novo') {
+      return t.includes('ano novo') || t.includes('réveillon') || t.includes('reveillon');
     }
     return false;
   };
 
-  // Categorias reais disponíveis no catálogo (ordenadas por quantidade, sem botões vazios!)
+  // Categorias da barra superior: Natal e Ano Novo sempre em destaque + todas as categorias reais com produtos
   const categoriasDaVitrine = (() => {
     const contagem = new Map<string, number>();
     for (const item of catalogo) {
       const cat = normalizarNomeFiltro((item.categoria || 'Outros').trim()) || 'Outros';
-      contagem.set(cat, (contagem.get(cat) || 0) + 1);
+      if (cat !== 'Natal' && cat !== 'Ano Novo') {
+        contagem.set(cat, (contagem.get(cat) || 0) + 1);
+      }
     }
-    return Array.from(contagem.entries())
+    const countNatal = catalogo.filter((item) => itemPertenceACategoria(item, 'Natal')).length;
+    const countAnoNovo = catalogo.filter((item) => itemPertenceACategoria(item, 'Ano Novo')).length;
+
+    const demais = Array.from(contagem.entries())
       .map(([nome, count]) => ({ nome, count }))
       .sort((a, b) => b.count - a.count || a.nome.localeCompare(b.nome, 'pt-BR'));
+
+    return [
+      { nome: 'Natal', count: countNatal },
+      { nome: 'Ano Novo', count: countAnoNovo },
+      ...demais,
+    ];
   })();
 
   const todasCategoriasUnificadas = Array.from(
@@ -1305,8 +1304,7 @@ export default function VitrineAfiliadosPage() {
     catalogo.filter((item) => {
       if (!matchFiltrosGlobais(item)) return false;
       const catItem = normalizarNomeFiltro((item.categoria || 'Outros').trim());
-      const matchCategoria =
-        categoriaVitrineAtiva === 'Todos' || catItem === categoriaVitrineAtiva;
+      const matchCategoria = itemPertenceACategoria(item, categoriaVitrineAtiva);
       const matchBusca =
         termoLimpo === '' ||
         item.codigo.toLowerCase().includes(termoLimpo) ||
