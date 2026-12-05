@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Mercado Livre Achados • Vitrine Oficial de Ofertas',
-  description: 'Vitrine oficial Mercado Livre Achados: looks de festa, decoração e tecnologia com frete grátis.',
+  title: 'Vitrine Achados • Curadoria de Ofertas e Achadinhos',
+  description:
+    'Curadoria independente de ofertas de moda, decoração e tecnologia com links diretos para grandes lojas parceiras.',
 };
 
 export default function RootLayout({
