@@ -1499,10 +1499,10 @@ export default function VitrineAfiliadosPage() {
                 </span>
                 <div>
                   <span className="block text-sm sm:text-base font-extrabold tracking-tight text-white leading-none">
-                    VITRINE ACHADOS
+                    ACHADOS MERCADO
                   </span>
                   <span className="block text-[11px] text-slate-300 font-medium mt-0.5">
-                    Curadoria • Moda, Casa &amp; Tech
+                    achadosmercado.com • Moda, Casa &amp; Tech
                   </span>
                 </div>
               </button>
@@ -2815,7 +2815,7 @@ export default function VitrineAfiliadosPage() {
       <footer className="w-full bg-white border-t border-slate-200 mt-10 py-6 text-center sm:text-left text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <p className="font-semibold text-slate-800">
-            Vitrine Achados • Moda, Decoração &amp; Tecnologia
+            Achados Mercado (achadosmercado.com) • Moda, Decoração &amp; Tecnologia
           </p>
           <p className="text-slate-500 text-[11px] max-w-2xl sm:text-right">
             Curadoria independente de ofertas (programa de afiliados). Não solicitamos dados pessoais, senhas ou pagamentos — todas as compras são concluídas diretamente nas lojas parceiras.
