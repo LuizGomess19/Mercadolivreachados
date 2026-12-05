@@ -154,6 +154,23 @@ export default function VitrineAfiliadosPage() {
   const [copiadoId, setCopiadoId] = useState<string>('');
   const [filtroGerenciarDepto, setFiltroGerenciarDepto] = useState<'todos' | DepartamentoProduto>('todos');
 
+  // Estados da Importação Automática (1 link ou vários links em massa)
+  const [importandoLink, setImportandoLink] = useState<boolean>(false);
+  const [avisoImportacao, setAvisoImportacao] = useState<string>('');
+  const [textoLinksMassa, setTextoLinksMassa] = useState<string>('');
+  const [importandoMassa, setImportandoMassa] = useState<boolean>(false);
+  const [deptoMassa, setDeptoMassa] = useState<'auto' | DepartamentoProduto>('auto');
+  const [categoriaMassa, setCategoriaMassa] = useState<string>('');
+  const [resultadosMassa, setResultadosMassa] = useState<
+    Array<{
+      url: string;
+      status: 'publicado' | 'extraido' | 'duplicado' | 'erro';
+      mensagem: string;
+      titulo?: string;
+      preco?: string;
+    }>
+  >([]);
+
   // Controle de Auto-Save ao editar um produto
   const carregandoEdicaoRef = useRef<boolean>(false);
   const timerAutoSaveRef = useRef<number | null>(null);
@@ -568,12 +585,169 @@ export default function VitrineAfiliadosPage() {
   };
 
   const handleLinkChange = (url: string) => {
-    setNovoLink(url);
-    const u = url.toLowerCase();
-    if (u.includes('shopee')) {
+    // Se o usuário colar texto compartilhado do app com URL dentro, mantém só o link no campo e puxa dados
+    const matchUrl = url.match(/https?:\/\/\S+/i);
+    const linkLimpo = matchUrl ? matchUrl[0].replace(/[),.;!?]+$/, '') : url;
+    setNovoLink(linkLimpo);
+    const u = linkLimpo.toLowerCase();
+    if (u.includes('shopee') || u.includes('shope.ee')) {
       setNovaLoja('Shopee');
     } else if (u.includes('mercadolivre') || u.includes('meli')) {
       setNovaLoja('Mercado Livre');
+    }
+  };
+
+  // Puxa automaticamente título, foto, preço, preço antigo e categoria de um link de afiliado
+  const puxarDadosDoLink = async (entradaBruta?: string) => {
+    const bruto = (entradaBruta ?? novoLink).trim();
+    const matchUrl = bruto.match(/https?:\/\/\S+/i);
+    const urlAlvo = matchUrl ? matchUrl[0].replace(/[),.;!?]+$/, '') : bruto;
+    if (!urlAlvo || !/^https?:\/\//i.test(urlAlvo)) {
+      setAvisoImportacao('⚠️ Cole um link completo (ex: https://meli.la/...) para puxar automaticamente.');
+      return;
+    }
+
+    setNovoLink(urlAlvo);
+    setImportandoLink(true);
+    setAvisoImportacao('🔍 Buscando foto, título e preço do produto automaticamente...');
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const tokenAtual = adminToken || localStorage.getItem(ADMIN_TOKEN_STORAGE) || '';
+      if (tokenAtual) headers['x-admin-token'] = tokenAtual;
+      headers['x-admin-pin'] = '1234';
+
+      const res = await fetch('/api/importar', {
+        method: 'POST',
+        headers,
+        credentials: 'same-origin',
+        body: JSON.stringify({ url: urlAlvo, texto: bruto !== urlAlvo ? bruto : undefined }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (res.status === 401) {
+        setAdminAutenticado(false);
+        setModalPinAberto(true);
+        setAvisoImportacao('🔒 Sessão expirada. Entre no modo proprietário novamente.');
+        return;
+      }
+
+      if (!data.dados) {
+        setAvisoImportacao(`⚠️ ${data.erro || 'Não foi possível ler os dados deste link.'}`);
+        return;
+      }
+
+      const d = data.dados;
+      if (d.titulo) setNovoTitulo(d.titulo);
+      if (d.preco) setNovoPreco(d.preco);
+      if (d.precoAntigo) setNovoPrecoAntigo(d.precoAntigo);
+      else setNovoPrecoAntigo('');
+      if (d.imagem) setNovaImagem(d.imagem);
+      if (d.loja) setNovaLoja(d.loja);
+      if (autoClassificar && d.departamento) {
+        setNovoDepartamento(d.departamento);
+        if (d.categoria) setNovaCategoria(d.categoria);
+        if (d.genero) setNovoGenero(d.genero);
+        if (d.ambiente) setNovoAmbiente(d.ambiente);
+        if (d.ocasiao) setNovaOcasiao(d.ocasiao);
+      }
+
+      if (d.ok && !d.parcial) {
+        setAvisoImportacao('✅ Tudo preenchido automaticamente! Confira a prévia ao lado e clique em Adicionar.');
+      } else if (d.ok) {
+        setAvisoImportacao('✨ Dados parciais preenchidos — confira o preço/foto antes de adicionar.');
+      } else {
+        setAvisoImportacao(`⚠️ ${d.erro || 'A loja não liberou os dados automáticos; preencha manualmente.'}`);
+      }
+    } catch {
+      setAvisoImportacao('❌ Erro de conexão ao buscar o link. Tente novamente.');
+    } finally {
+      setImportandoLink(false);
+    }
+  };
+
+  // Importação em Massa: cola vários links (ou textos compartilhados do app) e publica todos de uma vez!
+  const handleImportarEmMassa = async () => {
+    const linhas = textoLinksMassa
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    const itens: Array<{ url: string; texto?: string }> = [];
+    const vistos = new Set<string>();
+
+    for (const linha of linhas) {
+      const urlsNaLinha = linha.match(/https?:\/\/\S+/gi) || [];
+      for (const uBruta of urlsNaLinha) {
+        const url = uBruta.replace(/[),.;!?]+$/, '');
+        if (!vistos.has(url.toLowerCase())) {
+          vistos.add(url.toLowerCase());
+          itens.push({ url, texto: linha !== url ? linha : undefined });
+        }
+      }
+    }
+
+    if (itens.length === 0) {
+      setMensagemSucesso('Cole pelo menos 1 link válido (começando com https://) na caixa de importação rápida.');
+      return;
+    }
+
+    setImportandoMassa(true);
+    setResultadosMassa([]);
+    setStatusSalvamento(`⚡ Importando e salvando ${itens.length} produto(s) automaticamente...`);
+
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const tokenAtual = adminToken || localStorage.getItem(ADMIN_TOKEN_STORAGE) || '';
+      if (tokenAtual) headers['x-admin-token'] = tokenAtual;
+      headers['x-admin-pin'] = '1234';
+
+      const res = await fetch('/api/importar', {
+        method: 'POST',
+        headers,
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          itens,
+          publicar: true,
+          departamentoForcado: deptoMassa === 'auto' ? undefined : deptoMassa,
+          categoriaForcada: categoriaMassa || undefined,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (res.status === 401) {
+        setAdminAutenticado(false);
+        setModalPinAberto(true);
+        mostrarStatus('🔒 Sessão expirada. Entre novamente.');
+        return;
+      }
+
+      if (!res.ok || !data.ok) {
+        mostrarStatus(`❌ Falha na importação: ${data.erro || 'erro no servidor'}`);
+        return;
+      }
+
+      if (Array.isArray(data.resultados)) {
+        setResultadosMassa(data.resultados);
+      }
+      if (Array.isArray(data.produtos)) {
+        setCatalogo(data.produtos);
+        localStorage.setItem(CACHE_CATALOGO, JSON.stringify(data.produtos));
+      }
+
+      const qtd = Number(data.totalAdicionados || 0);
+      if (qtd > 0) {
+        setTextoLinksMassa('');
+        mostrarStatus(`⚡ ${qtd} produto(s) importado(s) e salvo(s) automaticamente no banco!`);
+        setMensagemSucesso(
+          `${qtd} novo(s) produto(s) foram puxados automaticamente (foto, título, preço e categoria) e já estão no ar!`
+        );
+      } else {
+        mostrarStatus('ℹ️ Nenhum produto novo adicionado (verifique o resultado abaixo).');
+      }
+    } catch {
+      mostrarStatus('❌ Erro de rede durante a importação em massa.');
+    } finally {
+      setImportandoMassa(false);
     }
   };
 
@@ -1859,6 +2033,109 @@ export default function VitrineAfiliadosPage() {
               </div>
             )}
 
+            {/* IMPORTAÇÃO AUTOMÁTICA EM MASSA (COLE VÁRIOS LINKS E PUBLIQUE DE UMA VEZ) */}
+            {!idEmEdicao && (
+              <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-xl shadow-xs border border-slate-700 p-4 sm:p-6 space-y-3.5">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider bg-[#EE4D2D]/20 text-orange-300 border border-[#EE4D2D]/40 px-2.5 py-0.5 rounded-md mb-1">
+                      ⚡ Modo Automático (Recomendado)
+                    </span>
+                    <h2 className="text-base sm:text-lg font-bold tracking-tight">
+                      Adicionar 1 ou Vários Produtos Só Colando os Links
+                    </h2>
+                    <p className="text-xs text-slate-300 mt-0.5">
+                      Cole seus links do Mercado Livre (<code className="text-amber-300">meli.la/...</code>) ou textos compartilhados do app — um por linha. O site puxa foto, título, preço, desconto e categoria sozinho e já salva no banco!
+                    </p>
+                  </div>
+                </div>
+
+                <textarea
+                  rows={3}
+                  value={textoLinksMassa}
+                  onChange={(e) => setTextoLinksMassa(e.target.value)}
+                  placeholder={`Cole um ou vários links aqui (um por linha), por exemplo:\nhttps://meli.la/13z6Wtc\nhttps://meli.la/2j5P668`}
+                  className="w-full bg-slate-950/70 border border-slate-700 rounded-lg px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#EE4D2D] transition-colors"
+                />
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <select
+                      aria-label="Departamento da importação em massa"
+                      value={deptoMassa}
+                      onChange={(e) => {
+                        setDeptoMassa(e.target.value as 'auto' | DepartamentoProduto);
+                        setCategoriaMassa('');
+                      }}
+                      className="bg-slate-800 border border-slate-700 text-slate-100 rounded-lg px-2.5 py-2 text-xs font-medium cursor-pointer"
+                    >
+                      <option value="auto">✨ Categoria automática</option>
+                      <option value="looks">Colocar tudo em Moda</option>
+                      <option value="decoracao">Colocar tudo em Decoração</option>
+                      <option value="tecnologia">Colocar tudo em Tecnologia</option>
+                    </select>
+
+                    {deptoMassa !== 'auto' && (
+                      <select
+                        aria-label="Filtro específico da importação em massa"
+                        value={categoriaMassa}
+                        onChange={(e) => setCategoriaMassa(e.target.value)}
+                        className="bg-slate-800 border border-slate-700 text-slate-100 rounded-lg px-2.5 py-2 text-xs font-medium cursor-pointer"
+                      >
+                        <option value="">Filtro automático</option>
+                        {(deptoMassa === 'looks'
+                          ? CATEGORIAS_LOOKS.filter((c) => c !== 'Todos')
+                          : deptoMassa === 'decoracao'
+                          ? SUBCATEGORIAS_DECORACAO.filter((c) => c !== 'Todas')
+                          : SUBCATEGORIAS_TECNOLOGIA.filter((c) => c !== 'Todas')
+                        ).map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={importandoMassa || !textoLinksMassa.trim()}
+                    onClick={handleImportarEmMassa}
+                    className="bg-[#EE4D2D] hover:bg-[#d84325] disabled:opacity-50 active:scale-[0.98] text-white font-semibold text-xs sm:text-sm py-2.5 px-5 rounded-lg shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0"
+                  >
+                    <span>
+                      {importandoMassa
+                        ? 'Puxando e publicando...'
+                        : '⚡ Puxar e Publicar Automaticamente'}
+                    </span>
+                  </button>
+                </div>
+
+                {resultadosMassa.length > 0 && (
+                  <div className="bg-slate-950/60 border border-slate-700/80 rounded-lg p-3 space-y-1.5 max-h-48 overflow-y-auto text-xs">
+                    {resultadosMassa.map((r, i) => (
+                      <div key={`${r.url}-${i}`} className="flex items-start justify-between gap-2 border-b border-slate-800/80 last:border-0 pb-1.5 last:pb-0">
+                        <div className="min-w-0">
+                          <span className="font-semibold">
+                            {r.status === 'publicado'
+                              ? '✅'
+                              : r.status === 'duplicado'
+                              ? '⏭️'
+                              : '⚠️'}{' '}
+                            {r.titulo || r.url}
+                          </span>
+                          <p className="text-[11px] text-slate-400 truncate">{r.mensagem}</p>
+                        </div>
+                        {r.preco && (
+                          <span className="text-emerald-400 font-bold shrink-0">{r.preco}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Formulário Inteligente + Pré-visualização */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <form
@@ -1867,7 +2144,7 @@ export default function VitrineAfiliadosPage() {
               >
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                    {idEmEdicao ? '1. Alterar Dados e Link' : '1. Dados do Novo Link'}
+                    {idEmEdicao ? '1. Alterar Dados e Link' : '1. Adicionar 1 Link (com Auto-Preenchimento)'}
                   </h2>
                   <label className="flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/70 px-3 py-1 rounded-lg transition-colors cursor-pointer">
                     <input
@@ -1880,19 +2157,41 @@ export default function VitrineAfiliadosPage() {
                   </label>
                 </div>
 
-                {/* Seu Link de Afiliado em Destaque no Topo */}
+                {/* Seu Link de Afiliado em Destaque no Topo + Botão Mágico */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Seu Link de Afiliado (Shopee / Mercado Livre) *
+                    Seu Link de Afiliado (Mercado Livre / Shopee) * — cole e já puxamos foto, título e preço!
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={novoLink}
-                    onChange={(e) => handleLinkChange(e.target.value)}
-                    placeholder="Cole aqui o seu link de afiliado (https://...)"
-                    className="w-full border border-slate-300 bg-slate-50/50 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-slate-900 transition-colors"
-                  />
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      required
+                      value={novoLink}
+                      onChange={(e) => handleLinkChange(e.target.value)}
+                      onPaste={(e) => {
+                        if (idEmEdicao) return;
+                        const colado = e.clipboardData.getData('text');
+                        if (colado && /https?:\/\//i.test(colado)) {
+                          e.preventDefault();
+                          handleLinkChange(colado);
+                          void puxarDadosDoLink(colado);
+                        }
+                      }}
+                      placeholder="Cole aqui o link (https://meli.la/...) que os dados preenchem sozinhos!"
+                      className="flex-1 border border-slate-300 bg-slate-50/50 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-slate-900 transition-colors"
+                    />
+                    <button
+                      type="button"
+                      disabled={importandoLink || !novoLink.trim()}
+                      onClick={() => puxarDadosDoLink()}
+                      className="px-4 py-2.5 rounded-lg bg-slate-900 hover:bg-[#EE4D2D] disabled:opacity-50 text-white text-xs font-semibold transition-all cursor-pointer shrink-0 flex items-center justify-center gap-1.5"
+                    >
+                      <span>{importandoLink ? 'Buscando...' : '✨ Puxar dados'}</span>
+                    </button>
+                  </div>
+                  {avisoImportacao && (
+                    <p className="mt-1.5 text-xs font-medium text-slate-600">{avisoImportacao}</p>
+                  )}
                 </div>
 
                 {/* Título */}
