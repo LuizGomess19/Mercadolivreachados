@@ -3007,6 +3007,55 @@ export default function VitrineAfiliadosPage() {
                   Ver todos os produtos
                 </button>
               </div>
+            ) : categoriaVitrineAtiva === 'Todos' && termoLimpo === '' ? (
+              /* TELA INICIAL: produtos separados por categoria, cada uma com seu título */
+              <div className="space-y-7">
+                {(() => {
+                  const grupos = new Map<string, ProdutoAfiliado[]>();
+                  for (const item of produtosVitrineFiltrados) {
+                    const cat = normalizarNomeFiltro((item.categoria || 'Outros').trim()) || 'Outros';
+                    if (!grupos.has(cat)) grupos.set(cat, []);
+                    grupos.get(cat)!.push(item);
+                  }
+                  const prioridade = (nome: string) =>
+                    nome === 'Natal' ? 0 : nome === 'Ano Novo' ? 1 : 2;
+                  return Array.from(grupos.entries())
+                    .sort(
+                      (a, b) =>
+                        prioridade(a[0]) - prioridade(b[0]) ||
+                        b[1].length - a[1].length ||
+                        a[0].localeCompare(b[0], 'pt-BR')
+                    )
+                    .map(([nomeCategoria, itens]) => (
+                      <section key={nomeCategoria} aria-label={nomeCategoria}>
+                        <div className="flex items-center justify-between gap-2 mb-2.5 pb-2 border-b border-slate-200">
+                          <div className="flex items-center gap-2">
+                            <span className="w-1 h-5 rounded-full bg-[#EE4D2D]" />
+                            <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
+                              {nomeCategoria}
+                            </h2>
+                            <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">
+                              {itens.length}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCategoriaVitrineAtiva(nomeCategoria);
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }}
+                            className="text-xs font-semibold text-[#EE4D2D] hover:underline cursor-pointer shrink-0"
+                          >
+                            Ver só esta categoria →
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-3.5">
+                          {itens.map((item) => renderCardProduto(item))}
+                        </div>
+                      </section>
+                    ));
+                })()}
+              </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-3.5">
                 {produtosVitrineFiltrados.map((item) => renderCardProduto(item))}
